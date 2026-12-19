@@ -16,8 +16,9 @@ DBNAME  DBNAME can be one of the swissprot, nr or uniref90
 
 Uses makeblastdb from PATH: BLAST+ 2.6.0 or newer, e.g. the ncbi-blast+
 package of the OS. With BLAST+ 2.8 or newer the database is written in
-format version \$BLASTDB_VERSION (default 4, which legacy blastpgp and
-older BLAST+ can read; set BLASTDB_VERSION=5 for the newer format).
+format version \$BLASTDB_VERSION (default 4, in 1 GB volumes, which legacy
+blastpgp and older BLAST+ can read; set BLASTDB_VERSION=5 for the newer
+format).
 
 Examples:
 # update the blastdb nr at path /data/blastdb
@@ -66,14 +67,25 @@ fi
 
 outpath=`readlink -f $outpath`
 
-# makeblastdb options: BLAST+ 2.8 and newer write format version 5 by
-# default, which legacy blastpgp and older BLAST+ cannot read
-echo "makeblastdb: $(command -v makeblastdb), $(makeblastdb -version 2>&1 | head -n 1)"
+# makeblastdb options: BLAST+ 2.8 added -blastdb_version, and from 2.10 on
+# format version 5 is the default, which legacy blastpgp and older BLAST+
+# cannot read. Version 4 is also written in 1 GB volumes, as BLAST+ 2.6.0 did
+# (newer BLAST+ default to 3 GB).
+case ${BLASTDB_VERSION:-4} in
+    4|5) ;;
+    *) echo "BLASTDB_VERSION must be 4 or 5, not '$BLASTDB_VERSION'. Aborting $0" >&2; exit 1 ;;
+esac
 makeblastdb -version >/dev/null 2>&1 || { echo "makeblastdb does not run. Aborting $0" >&2; exit 1; }
 MAKEBLASTDB_OPT="-dbtype prot -parse_seqids"
 if makeblastdb -help 2>/dev/null | grep -q -- "-blastdb_version"; then
     MAKEBLASTDB_OPT="$MAKEBLASTDB_OPT -blastdb_version ${BLASTDB_VERSION:-4}"
+    if [ "${BLASTDB_VERSION:-4}" == "4" ]; then
+        MAKEBLASTDB_OPT="$MAKEBLASTDB_OPT -max_file_sz 1GB"
+    fi
+elif [ "${BLASTDB_VERSION:-4}" != "4" ]; then
+    echo "Warning: this makeblastdb has no -blastdb_version, BLASTDB_VERSION=$BLASTDB_VERSION is ignored (format version 4 is written)" >&2
 fi
+echo "makeblastdb: $(command -v makeblastdb), $(makeblastdb -version 2>&1 | head -n 1), options: $MAKEBLASTDB_OPT"
 
 case $dbname in 
     swissprot|nr)
