@@ -14,6 +14,11 @@ Created 2016-04-28, 2019-01-10, Nanjiang Shu
 
 DBNAME  DBNAME can be one of the swissprot, nr or uniref90
 
+Uses makeblastdb from PATH: BLAST+ 2.6.0 or newer, e.g. the ncbi-blast+
+package of the OS. With BLAST+ 2.8 or newer the database is written in
+format version \$BLASTDB_VERSION (default 4, which legacy blastpgp and
+older BLAST+ can read; set BLASTDB_VERSION=5 for the newer format).
+
 Examples:
 # update the blastdb nr at path /data/blastdb
 # the old database will be overwritten if exists
@@ -60,6 +65,15 @@ if [ ! -d $outpath ];then
 fi
 
 outpath=`readlink -f $outpath`
+
+# makeblastdb options: BLAST+ 2.8 and newer write format version 5 by
+# default, which legacy blastpgp and older BLAST+ cannot read
+echo "makeblastdb: $(command -v makeblastdb), $(makeblastdb -version 2>&1 | head -n 1)"
+makeblastdb -version >/dev/null 2>&1 || { echo "makeblastdb does not run. Aborting $0" >&2; exit 1; }
+MAKEBLASTDB_OPT="-dbtype prot -parse_seqids"
+if makeblastdb -help 2>/dev/null | grep -q -- "-blastdb_version"; then
+    MAKEBLASTDB_OPT="$MAKEBLASTDB_OPT -blastdb_version ${BLASTDB_VERSION:-4}"
+fi
 
 case $dbname in 
     swissprot|nr)
@@ -126,17 +140,19 @@ fi
 
 
 exec_cmd "gzip -dN $filename"
-exec_cmd "makeblastdb -in $dbname -dbtype 'prot' -out $dbname -title $dbname -parse_seqids"
+exec_cmd "makeblastdb -in $dbname -out $dbname -title $dbname $MAKEBLASTDB_OPT"
 
 
 # For uniref90, create also the filtered database
 case $dbname in 
     uniref90*)
-        if [ "$PSIPREDBIN" != "" ];then
+        if [ -x "$pfilt" ];then
             exec_cmd "$pfilt ${dbname} > uniref90filt"
+            dbnamefilt=uniref90filt
+            exec_cmd "makeblastdb -in $dbnamefilt -out $dbnamefilt -title $dbnamefilt $MAKEBLASTDB_OPT"
+        else
+            echo "pfilt not found at '$pfilt': skip the filtered database uniref90filt"
         fi
-        dbnamefilt=uniref90filt
-        exec_cmd "makeblastdb -in $dbnamefilt -dbtype 'prot' -out $dbnamefilt -title $dbnamefilt -parse_seqids"
         ;;
 esac
 

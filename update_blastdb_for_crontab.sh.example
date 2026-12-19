@@ -16,8 +16,9 @@ date > $lockfile
 trap 'rm -f "$lockfile"' INT TERM EXIT
 #==========================================================================
 export PSIPREDBIN=/server/var/www/pcons/bin/psipred/bin
-export BLASTPLUSBIN=/data3/usr/share/blast/ncbi-blast-2.6.0+/bin
-export PATH=$PATH:$BLASTPLUSBIN
+# makeblastdb is taken from PATH, e.g. the OS package (apt install ncbi-blast+).
+# To use another BLAST+, put its bin folder first:
+#export PATH=/path/to/ncbi-blast-X.Y.Z+/bin:$PATH
 
 cd $rundir
 

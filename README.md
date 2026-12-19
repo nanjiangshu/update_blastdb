@@ -12,6 +12,15 @@ Senior researcher and system developers at NBIS
 Email: nanjiang.shu@scilifelab.se
 
 
+## Requirements
+
+`wget`, `curl`, `gzip` and `makeblastdb` from BLAST+ (2.6.0 or newer) in
+`PATH`. On Ubuntu/Debian: `apt install ncbi-blast+`.
+
+With BLAST+ 2.8 or newer the databases are written in BLAST database
+format version 4, which legacy `blastpgp` and older BLAST+ can read. Set
+`BLASTDB_VERSION=5` for the newer format.
+
 ## Usage
 
 create the blastdb for swissprot
